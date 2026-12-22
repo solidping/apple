@@ -5,6 +5,9 @@ import WidgetKit
 /// Decrypts an alert on the phone before iOS shows it. The relay only sends the
 /// ciphertext, with a neutral text in case this extension cannot run.
 final class NotificationService: UNNotificationServiceExtension {
+    /// The decrypted alert, shown as it is when iOS runs out of patience.
+    private var pending: (content: UNNotificationContent, handler: (UNNotificationContent) -> Void)?
+
     override func didReceive(
         _ request: UNNotificationRequest, withContentHandler handler: @escaping (UNNotificationContent) -> Void
     ) {
@@ -21,6 +24,8 @@ final class NotificationService: UNNotificationServiceExtension {
         content.body = message.body
         content.userInfo = ["url": message.url ?? ""]
         content.threadIdentifier = message.incidentUid ?? ""
+        if message.critical == true { content.interruptionLevel = .timeSensitive }
+        pending = (content, handler)
         WidgetCenter.shared.reloadAllTimelines()
 
         guard message.critical == true else {
@@ -31,10 +36,12 @@ final class NotificationService: UNNotificationServiceExtension {
             if settings.criticalAlertSetting == .enabled {
                 content.interruptionLevel = .critical
                 content.sound = .defaultCriticalSound(withAudioVolume: 1)
-            } else {
-                content.interruptionLevel = .timeSensitive
             }
             handler(content)
         }
+    }
+
+    override func serviceExtensionTimeWillExpire() {
+        if let pending { pending.handler(pending.content) }
     }
 }
