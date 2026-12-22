@@ -7,7 +7,7 @@ permissions:
 concurrency: testflight
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     # Its secrets are only given to runs of main.
     environment: app-store
