@@ -97,6 +97,8 @@ struct SettingsView: View {
                 Section("Account") {
                     LabeledContent("Server", value: model.server?.host() ?? "")
                     LabeledContent("Organization", value: model.session?.org ?? "Signed out")
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("organization")
                 }
                 alerts
                 Section {

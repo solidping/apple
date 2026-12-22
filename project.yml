@@ -93,7 +93,7 @@ targets:
   SolidPingTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [iOS/Tests, iOS/Widgets/StatusWidgetView.swift]
+    sources: [iOS/Tests, iOS/Widgets/StatusWidgetView.swift, iOS/NotificationService/NotificationService.swift]
     settings:
       base: { GENERATE_INFOPLIST_FILE: YES }
     dependencies:

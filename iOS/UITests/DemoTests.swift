@@ -26,7 +26,9 @@ final class DemoTests: XCTestCase {
         capture(app, "dashboard")
 
         app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["demo"].waitForExistence(timeout: 10))
+        let organization = app.descendants(matching: .any)["organization"].firstMatch
+        XCTAssertTrue(organization.waitForExistence(timeout: 10))
+        XCTAssertTrue(organization.label.contains("demo"), organization.label)
         sleep(3)
         capture(app, "settings")
     }
