@@ -109,12 +109,10 @@ final class PushManager {
         return endpoint.map { "\(session.server.absoluteString) \(session.org) \($0.lastPathComponent)" }
     }
 
+    /// Runs at each launch, also when the contact is known: a server drops a
+    /// contact whose relay was unavailable, and registering it again brings it back.
     private func registerContact() async {
         guard let endpoint, let client = AppModel.shared.client(), let key = await routeKey(client) else { return }
-        guard routes[key] == nil else {
-            state = .on
-            return
-        }
         do {
             guard try await client.vapidKeyIsAvailable() else {
                 state = .failed("Push notifications are turned off on this server.")
@@ -126,7 +124,8 @@ final class PushManager {
             routes[key] = route.uid
             state = .on
         } catch {
-            state = .failed(error.localizedDescription)
+            // Offline, or signed out: a phone registered earlier still gets its alerts.
+            state = routes[key] == nil ? .failed(error.localizedDescription) : .on
         }
     }
 
