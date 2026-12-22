@@ -1,0 +1,39 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test the shared package
+        run: swift test --package-path Packages/SolidPingKit
+      - name: Generate the Xcode project
+        run: |
+          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          xcodegen generate
+      - name: Build and test on the simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          set -o pipefail
+          xcodebuild test -project SolidPing.xcodeproj -scheme SolidPing \
+            -destination "id=$device" -resultBundlePath build/tests.xcresult \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
+      - name: Export the screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
+          retention-days: 14

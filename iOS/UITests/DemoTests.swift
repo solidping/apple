@@ -1,0 +1,41 @@
+import XCTest
+
+/// Walks the app against the public demo organization of solidping.io.
+final class DemoTests: XCTestCase {
+    @MainActor
+    func testDemo() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        app.launch()
+
+        let demo = app.buttons["demo-button"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 30))
+        capture(app, "welcome")
+        demo.tap()
+
+        // The alert permission prompt proves that the dashboard signed in and
+        // that its session reached the native side.
+        let prompt = springboard.alerts.firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 90))
+        capture(springboard, "permission")
+        prompt.buttons.element(boundBy: prompt.buttons.count - 1).tap()
+
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        sleep(5)
+        capture(app, "dashboard")
+
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["demo"].waitForExistence(timeout: 10))
+        sleep(3)
+        capture(app, "settings")
+    }
+
+    @MainActor
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
