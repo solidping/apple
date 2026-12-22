@@ -101,7 +101,7 @@ final class WebController: NSObject {
         let pkce = Server.pkce()
         guard let target = Server.systemSignIn(url, challenge: pkce.challenge, on: server) else { return }
         let session = ASWebAuthenticationSession(
-            url: target, callback: .customScheme(Server.signInScheme)
+            url: target, callbackURLScheme: Server.signInScheme
         ) { [weak self] callback, _ in
             Task { @MainActor in
                 guard let self else { return }
