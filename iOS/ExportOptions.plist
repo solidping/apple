@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>teamID</key>
+	<string>W6ZV98U42L</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>io.solidping.app</key>
+		<string>SolidPing App Store</string>
+		<key>io.solidping.app.widgets</key>
+		<string>SolidPing Widgets App Store</string>
+		<key>io.solidping.app.notifications</key>
+		<string>SolidPing Notifications App Store</string>
+	</dict>
+</dict>
+</plist>
