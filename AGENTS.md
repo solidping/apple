@@ -27,3 +27,5 @@ iPhone app for SolidPing (`../solidping`). The dashboard runs in a web view; onl
 
 - Team `W6ZV98U42L`, app `io.solidping.app`, extensions `.widgets` and `.notifications`, group `group.io.solidping.app`.
 - Critical alerts need Apple's approval. Until then `SPCriticalAlerts` is false and outages are time-sensitive.
+- TestFlight: `gh workflow run testflight.yml` builds and uploads main. Its secrets are in the `app-store` environment,
+  copied from gopass `apple/solidping/{asc,signing}`. The certificate and profiles expire on 2027-12-22.
