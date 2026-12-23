@@ -43,6 +43,47 @@ final class DemoTests: XCTestCase {
     }
 
     @MainActor
+    func testLocalMenu() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["settings-button"].waitForExistence(timeout: 8) {
+            app.buttons["settings-button"].tap()
+            app.buttons["change-server-button"].tap()
+            app.buttons["Change server"].allElementsBoundByIndex.last!.tap()
+        }
+        app.buttons["self-hosted-button"].tap()
+        let field = app.textFields["server-address"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap(); field.typeText("http://localhost:4177")
+        app.buttons["connect-button"].tap()
+        let email = app.webViews.textFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 60))
+        sleep(4)
+        capture(app, "local-login")
+        email.tap(); email.typeText("test@test.com")
+        let password = app.webViews.secureTextFields.firstMatch
+        password.tap(); password.typeText("test\n")
+        sleep(12)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if springboard.alerts.firstMatch.exists { springboard.alerts.firstMatch.buttons.element(boundBy: 1).tap() }
+        capture(app, "local-dashboard")
+        XCTAssertFalse(app.buttons["settings-button"].exists)
+        let link = app.webViews.buttons["App settings"].firstMatch
+        if !link.exists || !link.isHittable { app.webViews.buttons["Toggle Sidebar"].firstMatch.tap(); sleep(2) }
+        capture(app, "local-menu")
+        link.tap()
+        sleep(2)
+        capture(app, "local-settings")
+        XCTAssertTrue(app.buttons["settings-done-button"].exists)
+        app.buttons["settings-done-button"].tap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        capture(app, "local-landscape")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
