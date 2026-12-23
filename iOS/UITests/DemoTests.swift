@@ -67,6 +67,9 @@ final class DemoTests: XCTestCase {
         email.tap(); email.typeText("test@test.com")
         let password = app.webViews.secureTextFields.firstMatch
         password.tap(); password.typeText("test\n")
+        let organization = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Organization'")).firstMatch
+        XCTAssertTrue(organization.waitForExistence(timeout: 30))
+        organization.tap()
         sleep(12)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         if springboard.alerts.firstMatch.exists { springboard.alerts.firstMatch.buttons.element(boundBy: 1).tap() }
@@ -75,6 +78,9 @@ final class DemoTests: XCTestCase {
         let link = app.webViews.buttons["App settings"].firstMatch
         if !link.exists || !link.isHittable { app.webViews.buttons["Toggle Sidebar"].firstMatch.tap(); sleep(2) }
         capture(app, "local-menu")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        capture(app, "local-menu-dark")
         link.tap()
         sleep(2)
         capture(app, "local-settings")
