@@ -79,7 +79,7 @@ final class DemoTests: XCTestCase {
         if !link.exists || !link.isHittable { app.webViews.buttons["Toggle Sidebar"].firstMatch.tap(); sleep(2) }
         capture(app, "local-menu")
         XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        sleep(5)
         capture(app, "local-menu-dark")
         link.tap()
         sleep(2)
@@ -90,6 +90,16 @@ final class DemoTests: XCTestCase {
         sleep(3)
         capture(app, "local-landscape")
         XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        // An iPad: shrink the window, its buttons then sit on it.
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.992, dy: 0.994))
+            .press(forDuration: 0.3, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.7)))
+        sleep(4)
+        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screen.name = "local-window"
+        screen.lifetime = .keepAlways
+        add(screen)
     }
 
     @MainActor
