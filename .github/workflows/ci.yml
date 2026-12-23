@@ -28,7 +28,7 @@ jobs:
           command -v xcodegen >/dev/null || brew install --quiet xcodegen
           xcodegen generate
       - uses: actions/checkout@v6
-        with: { repository: solidping/solidping, ref: feat/app-menu, path: sp }
+        with: { repository: solidping/solidping, ref: main, path: sp }
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-go@v6
         with: { go-version-file: sp/server/go.mod, cache: false }
