@@ -17,6 +17,9 @@ struct RootView: View {
                 .sheet(isPresented: $model.showsSettings) { SettingsView() }
         } else {
             WelcomeView()
+                .background(alignment: .top) {
+                    Color(uiColor: .menu).frame(height: 0).ignoresSafeArea(edges: .top)
+                }
         }
     }
 
@@ -40,8 +43,8 @@ private struct WebView: UIViewRepresentable {
 }
 
 /// Lets the page fill the screen down to its bottom edge, and keeps it clear of
-/// the status bar and, on an iPad, of the window's own buttons. What remains
-/// takes the page's color.
+/// the status bar and, on an iPad, of the window's own buttons. The bar above
+/// the page takes the color of the dashboard's menu, the sides that of the page.
 private final class WebContainer: UIView {
     private var color: NSKeyValueObservation?
 
@@ -49,12 +52,20 @@ private final class WebContainer: UIView {
         super.init(frame: .zero)
         webView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(webView)
+        let bar = UIView()
+        bar.backgroundColor = .menu
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(bar)
         let top = if #available(iOS 26, *) {
             layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).topAnchor
         } else {
             safeAreaLayoutGuide.topAnchor
         }
         NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: topAnchor),
+            bar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            bar.bottomAnchor.constraint(equalTo: top),
             webView.topAnchor.constraint(equalTo: top),
             webView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
@@ -67,6 +78,11 @@ private final class WebContainer: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+}
+
+private extension UIColor {
+    /// The dashboard's `theme-color`. The status bar's text is white on it (`project.yml`).
+    static let menu = UIColor(red: 0x0a / 255, green: 0x17 / 255, blue: 0x31 / 255, alpha: 1)
 }
 
 struct WelcomeView: View {

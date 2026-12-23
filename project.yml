@@ -47,6 +47,9 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # White on the navy bar above the dashboard.
+        UIViewControllerBasedStatusBarAppearance: false
+        UIStatusBarStyle: UIStatusBarStyleLightContent
         ITSAppUsesNonExemptEncryption: false
         # Plain HTTP is for self-hosted servers on the local network only.
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
