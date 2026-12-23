@@ -50,7 +50,10 @@ final class DemoTests: XCTestCase {
         if app.buttons["settings-button"].waitForExistence(timeout: 8) {
             app.buttons["settings-button"].tap()
             app.buttons["change-server-button"].tap()
-            app.buttons["Change server"].allElementsBoundByIndex.last!.tap()
+            sleep(2)
+            capture(app, "local-change-server")
+            app.buttons.matching(NSPredicate(format: "label == 'Change server'")).allElementsBoundByIndex.last!.tap()
+            XCTAssertTrue(app.buttons["self-hosted-button"].waitForExistence(timeout: 20))
         }
         app.buttons["self-hosted-button"].tap()
         let field = app.textFields["server-address"]
