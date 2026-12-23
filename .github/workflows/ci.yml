@@ -27,17 +27,6 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || brew install --quiet xcodegen
           xcodegen generate
-      - uses: actions/checkout@v6
-        with: { repository: solidping/solidping, ref: main, path: sp }
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-go@v6
-        with: { go-version-file: sp/server/go.mod, cache: false }
-      - name: TEMP server
-        run: |
-          cd sp && make sync-brand-assets && (cd web/dash0 && bun install --frozen-lockfile && bunx vite build) && make copy-dash0
-          cd server && go build -o ../sp-test . && cd .. && mkdir -p tdb
-          SP_RUNMODE=test SP_DB_TYPE=sqlite SP_DB_DIR=$PWD/tdb SP_SERVER_LISTEN=127.0.0.1:4177 nohup ./sp-test serve > server.log 2>&1 &
-          for i in $(seq 1 240); do curl -sf http://127.0.0.1:4177/api/mgmt/health && exit 0; sleep 1; done; exit 1
       - name: Build and test on the simulator
         run: |
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("${{ matrix.device }}"))] | last | .udid')

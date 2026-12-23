@@ -17,9 +17,9 @@ struct RootView: View {
                 .sheet(isPresented: $model.showsSettings) { SettingsView() }
         } else {
             WelcomeView()
-                .background(alignment: .top) {
-                    Color(uiColor: .menu).frame(height: 0).ignoresSafeArea(edges: .top)
-                }
+                .frame(maxWidth: .infinity)
+                .background(Color(uiColor: .menu), ignoresSafeAreaEdges: .all)
+                .environment(\.colorScheme, .dark)
         }
     }
 
