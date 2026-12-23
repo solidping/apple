@@ -9,7 +9,14 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  ios:
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ios, device: iPhone 1 }
+          - { name: ipad, device: iPad }
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -22,7 +29,7 @@ jobs:
           xcodegen generate
       - name: Build and test on the simulator
         run: |
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone 1"))] | last | .udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("${{ matrix.device }}"))] | last | .udid')
           set -o pipefail
           xcodebuild test -project SolidPing.xcodeproj -scheme SolidPing \
             -destination "id=$device" -resultBundlePath build/tests.xcresult \
@@ -34,6 +41,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.name }}
           path: build/screenshots
           retention-days: 14

@@ -25,7 +25,16 @@ final class DemoTests: XCTestCase {
         sleep(5)
         capture(app, "dashboard")
 
-        app.tabBars.buttons["Settings"].tap()
+        // From the dashboard's menu, or from the app's own button on a server without that entry.
+        let button = app.buttons["settings-button"]
+        if button.waitForExistence(timeout: 5) {
+            button.tap()
+        } else {
+            app.webViews.buttons["Toggle Sidebar"].firstMatch.tap()
+            sleep(2)
+            capture(app, "menu")
+            app.webViews.buttons["App settings"].firstMatch.tap()
+        }
         let organization = app.descendants(matching: .any)["organization"].firstMatch
         XCTAssertTrue(organization.waitForExistence(timeout: 10))
         XCTAssertTrue(organization.label.contains("demo"), organization.label)

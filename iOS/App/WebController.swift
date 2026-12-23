@@ -11,13 +11,25 @@ final class WebController: NSObject {
     let webView: WKWebView
     private let server: URL
     private let onStorage: ([String: String]) -> Void
+    private let onMenu: (MenuMessage) -> Void
     private var signIn: ASWebAuthenticationSession?
 
     private static let handler = "session"
+    private static let menuHandler = "menu"
+
+    /// What the dashboard says about its menu (`web/dash0/src/lib/native-app.ts`).
+    enum MenuMessage: String {
+        case shown = "menu-shown"
+        case hidden = "menu-hidden"
+        case openSettings = "open-settings"
+    }
 
     /// Reports the session keys at load and after each write. The dashboard
     /// writes them from its own page, where no `storage` event fires.
     private static let script = """
+    window.solidpingApp = {
+      postMessage: (message) => webkit.messageHandlers.\(menuHandler).postMessage(message),
+    };
     (() => {
       const keys = ['solidping_session_token', 'solidping_refresh_token', 'solidping_expires_at', 'solidping_org'];
       let queued = false;
@@ -45,9 +57,13 @@ final class WebController: NSObject {
     })();
     """
 
-    init(server: URL, start: URL, onStorage: @escaping ([String: String]) -> Void) {
+    init(
+        server: URL, start: URL, onStorage: @escaping ([String: String]) -> Void,
+        onMenu: @escaping (MenuMessage) -> Void
+    ) {
         self.server = server
         self.onStorage = onStorage
+        self.onMenu = onMenu
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.applicationNameForUserAgent = "SolidPingApp/iOS"
@@ -57,6 +73,7 @@ final class WebController: NSObject {
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         configuration.userContentController.add(MessageProxy(self), name: Self.handler)
+        configuration.userContentController.add(MessageProxy(self), name: Self.menuHandler)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -92,9 +109,12 @@ final class WebController: NSObject {
         source.scheme = origin.protocol
         source.host = origin.host
         source.port = origin.port == 0 ? nil : origin.port
-        guard message.frameInfo.isMainFrame, let url = source.url, Server.isSameOrigin(url, server),
-              let storage = message.body as? [String: String] else { return }
-        onStorage(storage)
+        guard message.frameInfo.isMainFrame, let url = source.url, Server.isSameOrigin(url, server) else { return }
+        if let storage = message.body as? [String: String] {
+            onStorage(storage)
+        } else if let message = (message.body as? String).flatMap(MenuMessage.init) {
+            onMenu(message)
+        }
     }
 
     private func startSignIn(_ url: URL) {
@@ -153,6 +173,10 @@ extension WebController: WKNavigationDelegate, WKUIDelegate {
         if Server.isSameOrigin(url, server) || url.scheme == "about" { return .allow }
         if ["https", "http", "mailto", "tel"].contains(url.scheme) { await UIApplication.shared.open(url) }
         return .cancel
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        onMenu(.hidden)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
