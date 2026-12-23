@@ -2,7 +2,7 @@
 
 Agent instructions for every coding agent. `CLAUDE.md` is a one-line `@AGENTS.md` stub: edit this file.
 
-iPhone app for SolidPing (`../solidping`). The dashboard runs in a web view; only what the web cannot do is native.
+iPhone and iPad app for SolidPing (`../solidping`). The dashboard runs in a web view; only what the web cannot do is native.
 
 ## Rules
 
@@ -21,6 +21,7 @@ iPhone app for SolidPing (`../solidping`). The dashboard runs in a web view; onl
 - Session: the dashboard's `localStorage` keys (`web/dash0/src/api/client.ts`), read in `Session.swift`.
 - Alerts: `webpush.Message` (`server/internal/webpush/sender.go`), read as `PushMessage`.
 - Relay: `POST /api/v1/push/apns/{environment}/{token}`. The APNs payload carries the body in `wp` (base64).
+- Menu: `window.solidpingApp` (`wiki/features/native-app-bridge.md`). Without `menu-shown`, the app shows its own settings button.
 - Provider sign-in: `/d/auth/app?client=ios`, back to `io.solidping.app://auth`.
 
 ## Apple

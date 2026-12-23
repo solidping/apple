@@ -1,8 +1,8 @@
 # SolidPing for Apple platforms
 
-The SolidPing iPhone app: the dashboard of your server, push alerts and status widgets.
+The SolidPing app for iPhone and iPad: the dashboard of your server, push alerts and status widgets.
 
-- **Dashboard**: the web app of your SolidPing server, solidping.io or your own, in a web view.
+- **Dashboard**: the web app of your SolidPing server, solidping.io or your own, in a web view. The app's settings are in its menu.
 - **Alerts**: native notifications, end-to-end encrypted between your server and the phone.
 - **Widgets**: checks down and open incidents, on the home screen and the lock screen.
 
