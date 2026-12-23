@@ -31,7 +31,7 @@ jobs:
       - name: Export the screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
