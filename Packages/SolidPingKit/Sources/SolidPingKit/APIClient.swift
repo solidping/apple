@@ -21,13 +21,15 @@ public struct Incident: Codable, Equatable, Identifiable, Sendable {
     public var kind: String?
     public var startedAt: Date
     public var acknowledgedAt: Date?
+    public var resolvedAt: Date?
 
     public var id: String { uid }
     public var name: String { checkName ?? title ?? checkSlug ?? "Incident" }
 
     public init(
         uid: String, number: Int? = nil, checkName: String? = nil, checkSlug: String? = nil,
-        title: String? = nil, kind: String? = nil, startedAt: Date, acknowledgedAt: Date? = nil
+        title: String? = nil, kind: String? = nil, startedAt: Date, acknowledgedAt: Date? = nil,
+        resolvedAt: Date? = nil
     ) {
         self.uid = uid
         self.number = number
@@ -37,6 +39,7 @@ public struct Incident: Codable, Equatable, Identifiable, Sendable {
         self.kind = kind
         self.startedAt = startedAt
         self.acknowledgedAt = acknowledgedAt
+        self.resolvedAt = resolvedAt
     }
 }
 
@@ -108,6 +111,10 @@ public actor APIClient {
             "GET", orgPath("incidents"), query: ["state": "active", "size": String(limit)]
         )
         return page.data
+    }
+
+    public func incident(_ uid: String) async throws -> Incident {
+        try await send("GET", orgPath("incidents/\(uid)"))
     }
 
     public func vapidKeyIsAvailable() async throws -> Bool {

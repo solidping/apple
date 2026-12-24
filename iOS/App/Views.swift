@@ -8,27 +8,81 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         if let web = model.web {
-            TabView(selection: $model.tab) {
-                WebView(controller: web)
-                    .id(ObjectIdentifier(web))
-                    .ignoresSafeArea(.keyboard)
-                    .tabItem { Label("Dashboard", systemImage: "waveform.path.ecg") }
-                    .tag(AppTab.dashboard)
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
-                    .tag(AppTab.settings)
-            }
+            WebView(controller: web)
+                .id(ObjectIdentifier(web))
+                .ignoresSafeArea()
+                .overlay(alignment: .bottomTrailing) {
+                    if model.showsSettingsButton { settingsButton }
+                }
+                .sheet(isPresented: $model.showsSettings) { SettingsView() }
         } else {
             WelcomeView()
+                .frame(maxWidth: .infinity)
+                .background(Color(uiColor: .menu), ignoresSafeAreaEdges: .all)
+                .environment(\.colorScheme, .dark)
         }
+    }
+
+    private var settingsButton: some View {
+        Button("App settings", systemImage: "gearshape.fill") { model.showsSettings = true }
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .frame(width: 48, height: 48)
+            .background(.regularMaterial, in: .circle)
+            .shadow(radius: 4, y: 1)
+            .padding(16)
+            .accessibilityIdentifier("settings-button")
     }
 }
 
 private struct WebView: UIViewRepresentable {
     let controller: WebController
 
-    func makeUIView(context: Context) -> WKWebView { controller.webView }
-    func updateUIView(_ view: WKWebView, context: Context) {}
+    func makeUIView(context: Context) -> WebContainer { WebContainer(controller.webView) }
+    func updateUIView(_ view: WebContainer, context: Context) {}
+}
+
+/// Lets the page fill the screen down to its bottom edge, and keeps it clear of
+/// the status bar and, on an iPad, of the window's own buttons. The bar above
+/// the page takes the color of the dashboard's menu, the sides that of the page.
+private final class WebContainer: UIView {
+    private var color: NSKeyValueObservation?
+
+    init(_ webView: WKWebView) {
+        super.init(frame: .zero)
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(webView)
+        let bar = UIView()
+        bar.backgroundColor = .menu
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(bar)
+        let top = if #available(iOS 26, *) {
+            layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).topAnchor
+        } else {
+            safeAreaLayoutGuide.topAnchor
+        }
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: topAnchor),
+            bar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            bar.bottomAnchor.constraint(equalTo: top),
+            webView.topAnchor.constraint(equalTo: top),
+            webView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        color = webView.observe(\.underPageBackgroundColor, options: .initial) { [weak self] webView, _ in
+            MainActor.assumeIsolated { self?.backgroundColor = webView.underPageBackgroundColor }
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+private extension UIColor {
+    /// The dashboard's `theme-color`. The status bar's text is white on it (`project.yml`).
+    static let menu = UIColor(red: 0x0a / 255, green: 0x17 / 255, blue: 0x31 / 255, alpha: 1)
 }
 
 struct WelcomeView: View {
@@ -90,6 +144,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var testResult: String?
     @State private var confirmsDisconnect = false
+    private let device = UIDevice.current.model
 
     var body: some View {
         NavigationStack {
@@ -109,8 +164,12 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .toolbar {
+                Button("Done") { model.showsSettings = false }
+                    .accessibilityIdentifier("settings-done-button")
+            }
             .confirmationDialog(
-                "This signs you out and stops the alerts on this iPhone.",
+                "This signs you out and stops the alerts on this \(device).",
                 isPresented: $confirmsDisconnect, titleVisibility: .visible
             ) {
                 Button("Change server", role: .destructive) { Task { await model.disconnect() } }
@@ -120,7 +179,7 @@ struct SettingsView: View {
 
     private var alerts: some View {
         Section {
-            Toggle("Alerts on this iPhone", isOn: Binding(
+            Toggle("Alerts on this \(device)", isOn: Binding(
                 get: { [.on, .registering].contains(model.push.state) },
                 set: { on in if on { Task { await model.push.enable() } } else { model.push.disable() } }
             ))
@@ -153,7 +212,7 @@ struct SettingsView: View {
             Text("Alerts")
         } footer: {
             Text(PushManager.criticalAlerts
-                ? "An outage rings even when the iPhone is muted or in a Focus."
+                ? "An outage rings even when the \(device) is muted or in a Focus."
                 : "An outage is shown on the lock screen and can break through a Focus.")
         }
     }

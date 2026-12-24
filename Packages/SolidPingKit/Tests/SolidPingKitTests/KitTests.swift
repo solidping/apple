@@ -57,6 +57,15 @@ private let server = URL(string: "https://acme.com")!
         #expect(Server.isSameOrigin(URL(string: "https://acme.com:443/x")!, server))
     }
 
+    @Test func findsTheIncidentOfAnAlert() throws {
+        let incident = try #require(Server.incident("/d/orgs/acme/incidents/0198-ab"))
+        #expect(incident.org == "acme")
+        #expect(incident.uid == "0198-ab")
+        for other in ["/d/orgs/acme", "/d/orgs/acme/incidents/", "/d/orgs/acme/incidents/1/../2", "", nil] {
+            #expect(Server.incident(other) == nil)
+        }
+    }
+
     @Test func providerSignInGoesThroughTheSystemBrowser() throws {
         let start = URL(string: "https://acme.com/api/v1/auth/google/login?org=default&redirect_uri=%2Fd%2F")!
         let target = try #require(Server.systemSignIn(start, challenge: "abc", on: server))
@@ -94,6 +103,25 @@ private let server = URL(string: "https://acme.com")!
         #expect(session.needsRefresh())
         #expect(Session(server: server, dashboardStorage: ["solidping_org": "acme"]) == nil)
         #expect(Session(server: server, dashboardStorage: ["solidping_session_token": "a"]) == nil)
+    }
+}
+
+@Suite struct WatchSyncTests {
+    private let session = Session(
+        server: server, org: "acme", accessToken: "secret-a", refreshToken: "secret-r",
+        expiresAt: Date(timeIntervalSince1970: 1000)
+    )
+
+    @Test func theSessionOnlyTravelsInTheReply() {
+        #expect(WatchSync.session(in: WatchSync.reply(with: session)) == session)
+        #expect(!"\(WatchSync.context(for: session))".contains("secret"))
+    }
+
+    @Test func tellsSignedOutFromUnknown() {
+        #expect(WatchSync.account(in: WatchSync.context(for: session)) == session.account)
+        #expect(WatchSync.account(in: WatchSync.context(for: nil)) == "")
+        #expect(WatchSync.account(in: [:]) == nil)
+        #expect(WatchSync.session(in: WatchSync.reply(with: nil)) == nil)
     }
 }
 

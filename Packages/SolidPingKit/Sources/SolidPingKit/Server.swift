@@ -44,6 +44,12 @@ public enum Server {
         return url
     }
 
+    /// The incident an alert is about, from the path it carries.
+    public static func incident(_ path: String?) -> (org: String, uid: String)? {
+        path?.wholeMatch(of: /\/d\/orgs\/([A-Za-z0-9_-]+)\/incidents\/([A-Za-z0-9-]+)/)
+            .map { (String($0.output.1), String($0.output.2)) }
+    }
+
     /// The provider name when `url` starts a federated sign-in.
     public static func signInProvider(_ url: URL, on server: URL) -> String? {
         guard isSameOrigin(url, server) else { return nil }

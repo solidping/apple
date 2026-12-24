@@ -9,7 +9,15 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  ios:
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ios, scheme: SolidPing, os: iOS, device: iPhone 1 }
+          - { name: ipad, scheme: SolidPing, os: iOS, device: iPad }
+          - { name: watch, scheme: SolidPingWatch, os: watchOS, device: Apple Watch Series }
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -22,11 +30,24 @@ jobs:
           xcodegen generate
       - name: Build and test on the simulator
         run: |
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone 1"))] | last | .udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.os }}")) | .value[] | select(.name | startswith("${{ matrix.device }}"))] | last | .udid')
+          signing=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES)
           set -o pipefail
-          xcodebuild test -project SolidPing.xcodeproj -scheme SolidPing \
-            -destination "id=$device" -resultBundlePath build/tests.xcresult \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
+          retry=()
+          if [ "${{ matrix.os }}" = watchOS ]; then
+            # Under the test runner, the first launch on a new watch simulator times out: launch the app once before.
+            xcrun simctl bootstatus "$device" -b
+            xcodebuild build-for-testing -project SolidPing.xcodeproj -scheme ${{ matrix.scheme }} -destination "id=$device" \
+              -derivedDataPath build/derived "${signing[@]}" > prebuild.log 2>&1 || { grep -E "error" prebuild.log | head -50; exit 1; }
+            xcrun simctl install "$device" build/derived/Build/Products/Debug-watchsimulator/SolidPingWatch.app
+            xcrun simctl launch "$device" io.solidping.app.watchkitapp
+            sleep 20
+            xcrun simctl terminate "$device" io.solidping.app.watchkitapp
+            retry=(-retry-tests-on-failure -test-iterations 3)
+          fi
+          xcodebuild test -project SolidPing.xcodeproj -scheme ${{ matrix.scheme }} \
+            -destination "id=$device" -derivedDataPath build/derived -resultBundlePath build/tests.xcresult \
+            ${retry[@]+"${retry[@]}"} "${signing[@]}" \
             2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
       - name: Export the screenshots
         if: always()
@@ -34,6 +55,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.name }}
           path: build/screenshots
           retention-days: 14

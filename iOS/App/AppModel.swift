@@ -3,11 +3,6 @@ import Observation
 import SolidPingKit
 import WidgetKit
 
-enum AppTab: Hashable {
-    case dashboard
-    case settings
-}
-
 @MainActor @Observable
 final class AppModel {
     static let shared = AppModel()
@@ -17,8 +12,13 @@ final class AppModel {
     private(set) var server: URL?
     private(set) var session: Session?
     private(set) var web: WebController?
-    var tab = AppTab.dashboard
+    var showsSettings = false
+    /// The dashboard's menu carries the settings. The login pages and older
+    /// servers have no such entry: the app then shows its own button.
+    private(set) var showsSettingsButton = false
+    private var settingsButtonDelay: Task<Void, Never>?
     let push = PushManager()
+    let watch = WatchLink()
 
     private init() {
         session = SecureStore.shared.load(.session)
@@ -31,15 +31,38 @@ final class AppModel {
     func connect(to server: URL, path: String? = nil) {
         UserDefaults.standard.set(server.absoluteString, forKey: Self.serverKey)
         self.server = server
-        tab = .dashboard
-        web = WebController(server: server, start: Server.page(path, on: server)) { [weak self] in
-            self?.dashboardStorageChanged($0)
+        showsSettings = false
+        menuIsGone()
+        web = WebController(
+            server: server, start: Server.page(path, on: server),
+            onStorage: { [weak self] in self?.dashboardStorageChanged($0) },
+            onMenu: { [weak self] in self?.received($0) }
+        )
+    }
+
+    private func received(_ message: WebController.MenuMessage) {
+        switch message {
+        case .shown:
+            settingsButtonDelay?.cancel()
+            showsSettingsButton = false
+        case .hidden: menuIsGone()
+        case .openSettings: showsSettings = true
+        }
+    }
+
+    /// Leaves the next page the time to show its menu.
+    private func menuIsGone() {
+        settingsButtonDelay?.cancel()
+        settingsButtonDelay = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { self?.showsSettingsButton = true }
         }
     }
 
     /// Forgets the server, its session and its alerts.
     func disconnect() async {
         push.disable()
+        showsSettings = false
         await web?.clearData()
         web = nil
         server = nil
@@ -49,7 +72,7 @@ final class AppModel {
 
     func open(path: String?) {
         guard let server else { return }
-        tab = .dashboard
+        showsSettings = false
         web?.load(Server.page(path, on: server))
     }
 
@@ -72,6 +95,7 @@ final class AppModel {
             SecureStore.shared.delete(.session)
         }
         guard accountChanged else { return }
+        watch.announceAccount()
         WidgetCenter.shared.reloadAllTimelines()
         if new != nil { push.signedIn() }
     }

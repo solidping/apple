@@ -1,3 +1,4 @@
+@testable import SolidPing
 import SolidPingKit
 import SwiftUI
 import UserNotifications
@@ -38,6 +39,21 @@ final class AppTests: XCTestCase {
         return await withCheckedContinuation { continuation in
             service.didReceive(request) { continuation.resume(returning: $0) }
         }
+    }
+
+    @MainActor
+    func testDashboardMenuReachesTheApp() {
+        let server = URL(string: "https://solidping.example")!
+        let opened = expectation(description: "open-settings")
+        var received: [WebController.MenuMessage] = []
+        let controller = WebController(server: server, start: URL(string: "about:blank")!, onStorage: { _ in }, onMenu: {
+            received.append($0)
+            if $0 == .openSettings { opened.fulfill() }
+        })
+        let page = "<script>for (const m of ['menu-shown', 'unknown', 'open-settings']) solidpingApp.postMessage(m)</script>"
+        controller.webView.loadHTMLString(page, baseURL: server)
+        wait(for: [opened], timeout: 30)
+        XCTAssertEqual(received.suffix(3), [.hidden, .shown, .openSettings], "a page load resets the menu")
     }
 
     @MainActor
