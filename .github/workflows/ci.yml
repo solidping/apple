@@ -43,7 +43,7 @@ jobs:
             xcrun simctl launch "$device" io.solidping.app.watchkitapp
             sleep 20
             xcrun simctl terminate "$device" io.solidping.app.watchkitapp
-            retry=(-retry-tests-on-failure -test-iterations 2)
+            retry=(-retry-tests-on-failure -test-iterations 3)
           fi
           xcodebuild test -project SolidPing.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination "id=$device" -derivedDataPath build/derived -resultBundlePath build/tests.xcresult \

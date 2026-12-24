@@ -40,7 +40,20 @@ final class WatchModel {
     }
 
     func start() {
-        if !isSample { phone.activate() }
+        guard !isSample else { return }
+        phone.activate()
+        stopWaitingForPhone()
+    }
+
+    /// The link to the iPhone may never come up, or never answer: do not load forever.
+    /// A later answer still signs in.
+    private func stopWaitingForPhone() {
+        Task {
+            try? await Task.sleep(for: .seconds(10))
+            guard session == nil, !knowsAccount else { return }
+            phoneIsAway = true
+            knowsAccount = true
+        }
     }
 
     func refresh() async {
@@ -88,7 +101,10 @@ final class WatchModel {
         setSession(nil)
         knowsAccount = account.isEmpty
         phoneIsAway = false
-        if !account.isEmpty { await refresh() }
+        if !account.isEmpty {
+            stopWaitingForPhone()
+            await refresh()
+        }
     }
 
     func open(alert path: String?) {
