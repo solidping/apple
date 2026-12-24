@@ -9,7 +9,7 @@ public enum WatchSync {
     private static let accountKey = "account"
     private static let sessionKey = "session"
 
-    public static let sessionRequest: [String: Any] = ["request": "session"]
+    public static var sessionRequest: [String: Any] { ["request": "session"] }
 
     public static func context(for session: Session?) -> [String: Any] {
         [accountKey: session?.account ?? ""]
