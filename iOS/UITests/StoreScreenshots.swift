@@ -11,7 +11,6 @@ final class StoreScreenshots: XCTestCase {
         app.launch()
         let demo = app.buttons["demo-button"]
         XCTAssertTrue(demo.waitForExistence(timeout: 60))
-        capture(app, "5-welcome")
         demo.tap()
         let prompt = springboard.alerts.firstMatch
         XCTAssertTrue(prompt.waitForExistence(timeout: 90))
@@ -25,7 +24,8 @@ final class StoreScreenshots: XCTestCase {
 
         open("Checks", in: app)
         scroll(web, by: 0.2)
-        capture(app, "2-checks")
+        // On an iPad the table is wider than the page.
+        if UIDevice.current.userInterfaceIdiom == .phone { capture(app, "2-checks") }
         web.links["SolidPing API"].firstMatch.tap()
         sleep(8)
         scroll(web, by: 0.35)
@@ -46,12 +46,17 @@ final class StoreScreenshots: XCTestCase {
         }
         link.tap()
         sleep(6)
+        // On a phone the menu stays open over the page: a tap beside it closes it.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            sleep(2)
+        }
     }
 
     @MainActor
     private func scroll(_ web: XCUIElement, by distance: CGFloat) {
-        let start = web.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.8))
-        let end = web.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.8 - distance))
+        let start = web.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.9))
+        let end = web.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.9 - distance))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         sleep(2)
     }
