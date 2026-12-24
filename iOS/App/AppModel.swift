@@ -18,6 +18,7 @@ final class AppModel {
     private(set) var showsSettingsButton = false
     private var settingsButtonDelay: Task<Void, Never>?
     let push = PushManager()
+    let watch = WatchLink()
 
     private init() {
         session = SecureStore.shared.load(.session)
@@ -94,6 +95,7 @@ final class AppModel {
             SecureStore.shared.delete(.session)
         }
         guard accountChanged else { return }
+        watch.announceAccount()
         WidgetCenter.shared.reloadAllTimelines()
         if new != nil { push.signedIn() }
     }

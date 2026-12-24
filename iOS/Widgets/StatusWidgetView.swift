@@ -49,17 +49,24 @@ struct StatusWidgetView: View {
                 Text(snapshot.incidents.first?.name ?? "\(snapshot.stats.enabled) checks").lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        case .systemMedium:
-            HStack(alignment: .top, spacing: 16) {
-                summary(snapshot)
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(snapshot.incidents.prefix(3)) { row($0) }
-                    if snapshot.incidents.isEmpty {
-                        Text("No open incident").font(.subheadline).foregroundStyle(.secondary)
+        #if os(watchOS)
+            case .accessoryCorner:
+                Image(systemName: symbol(snapshot))
+                    .font(.title2)
+                    .widgetLabel { Text(snapshot.headline) }
+        #else
+            case .systemMedium:
+                HStack(alignment: .top, spacing: 16) {
+                    summary(snapshot)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(snapshot.incidents.prefix(3)) { row($0) }
+                        if snapshot.incidents.isEmpty {
+                            Text("No open incident").font(.subheadline).foregroundStyle(.secondary)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+        #endif
         default:
             summary(snapshot)
         }
@@ -92,8 +99,17 @@ struct StatusWidgetView: View {
         }
     }
 
+    @ViewBuilder
     private func message(_ text: String, symbol: String) -> some View {
-        Label(text, systemImage: symbol).font(.footnote).foregroundStyle(.secondary)
+        #if os(watchOS)
+            if [.accessoryCircular, .accessoryCorner].contains(family ?? environmentFamily) {
+                Image(systemName: symbol).font(.title2).accessibilityLabel(text)
+            } else {
+                Label(text, systemImage: symbol).font(.footnote)
+            }
+        #else
+            Label(text, systemImage: symbol).font(.footnote).foregroundStyle(.secondary)
+        #endif
     }
 
     private func symbol(_ snapshot: StatusSnapshot) -> String {

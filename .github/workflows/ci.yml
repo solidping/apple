@@ -15,8 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: ios, device: iPhone 1 }
-          - { name: ipad, device: iPad }
+          - { name: ios, scheme: SolidPing, os: iOS, device: iPhone 1 }
+          - { name: ipad, scheme: SolidPing, os: iOS, device: iPad }
+          - { name: watch, scheme: SolidPingWatch, os: watchOS, device: Apple Watch Series }
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -29,9 +30,9 @@ jobs:
           xcodegen generate
       - name: Build and test on the simulator
         run: |
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("${{ matrix.device }}"))] | last | .udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.os }}")) | .value[] | select(.name | startswith("${{ matrix.device }}"))] | last | .udid')
           set -o pipefail
-          xcodebuild test -project SolidPing.xcodeproj -scheme SolidPing \
+          xcodebuild test -project SolidPing.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination "id=$device" -resultBundlePath build/tests.xcresult \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
             2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
@@ -44,3 +45,44 @@ jobs:
           name: screenshots-${{ matrix.name }}
           path: build/screenshots
           retention-days: 14
+  # Temporary: the watch signs in from a paired iPhone, on the public demo.
+  pair:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - name: Generate the Xcode project
+        run: |
+          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          xcodegen generate
+      - name: Pair an iPhone and a watch
+        run: |
+          pick() { xcrun simctl list devicetypes -j | jq -r --arg p "$1" '[.devicetypes[] | select(.name | startswith($p))] | last | .identifier'; }
+          phone=$(xcrun simctl create pair-phone "$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone 1"))] | last | .deviceTypeIdentifier')")
+          watch=$(xcrun simctl create pair-watch "$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("watchOS")) | .value[] | select(.name | startswith("Apple Watch Series"))] | last | .deviceTypeIdentifier')")
+          xcrun simctl pair "$watch" "$phone"
+          xcrun simctl boot "$phone"; xcrun simctl boot "$watch"
+          xcrun simctl bootstatus "$phone"; xcrun simctl bootstatus "$watch"
+          xcrun simctl list pairs
+          echo "phone=$phone" >> "$GITHUB_ENV"; echo "watch=$watch" >> "$GITHUB_ENV"
+      - name: Sign in on the iPhone
+        run: |
+          set -o pipefail
+          xcodebuild test -project SolidPing.xcodeproj -scheme SolidPing -derivedDataPath build/dd \
+            -only-testing:SolidPingUITests -destination "id=$phone" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            2>&1 | tee build.log | grep -E "error:|Test Case|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
+          find build/dd/Build/Products -maxdepth 4 -name '*.app' -o -maxdepth 4 -name '*.appex'
+      - name: Open the watch app
+        run: |
+          mkdir -p shots
+          app=$(find build/dd/Build/Products -path '*SolidPing.app/Watch/*.app' -maxdepth 5 | head -1)
+          xcrun simctl install "$watch" "$app"
+          xcrun simctl launch "$phone" io.solidping.app; sleep 20
+          xcrun simctl launch "$watch" io.solidping.app.watchkitapp
+          for i in 1 2 3 4; do sleep 20; xcrun simctl io "$watch" screenshot "shots/watch-$i.png"; done
+          xcrun simctl io "$phone" screenshot shots/phone.png
+          xcrun simctl spawn "$watch" log show --last 3m --predicate 'process == "SolidPingWatch"' --style compact | grep -iE 'WCSession|keychain|error' | tail -60 > shots/watch.log || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: pair, path: shots }

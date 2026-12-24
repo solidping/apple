@@ -2,10 +2,16 @@ import Foundation
 import Security
 
 /// Small keychain store shared by the app, its widgets and its notification
-/// extension. The app group doubles as the keychain access group.
+/// extension, or by the watch app and its complications.
 public struct SecureStore: Sendable {
     public static let appGroup = "group.io.solidping.app"
-    public static let shared = SecureStore(accessGroup: appGroup)
+    #if os(watchOS)
+        /// The watch has its own keychain: nothing here is shared with the iPhone.
+        public static let shared = SecureStore(accessGroup: "W6ZV98U42L.io.solidping.app.watchkitapp")
+    #else
+        /// The app group doubles as the keychain access group.
+        public static let shared = SecureStore(accessGroup: appGroup)
+    #endif
 
     private let accessGroup: String?
     private let service = "io.solidping.app"
