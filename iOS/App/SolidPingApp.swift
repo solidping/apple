@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         AppModel.shared.push.resume()
+        AppModel.shared.watch.activate()
         return true
     }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the widgets show.
+/// What the widgets and the watch show.
 public struct StatusSnapshot: Codable, Equatable, Sendable {
     public var stats: CheckStats
     public var incidents: [Incident]
@@ -20,9 +20,9 @@ public struct StatusSnapshot: Codable, Equatable, Sendable {
         return stats.enabled == 0 ? "No checks" : "All up"
     }
 
-    public static func load(with client: APIClient) async throws -> StatusSnapshot {
+    public static func load(with client: APIClient, incidentLimit: Int = 5) async throws -> StatusSnapshot {
         async let stats = client.stats()
-        async let incidents = client.activeIncidents()
+        async let incidents = client.activeIncidents(limit: incidentLimit)
         return try await StatusSnapshot(stats: stats, incidents: incidents, date: Date())
     }
 

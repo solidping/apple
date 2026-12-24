@@ -20,6 +20,10 @@
 		<string>SolidPing Widgets App Store</string>
 		<key>io.solidping.app.notifications</key>
 		<string>SolidPing Notifications App Store</string>
+		<key>io.solidping.app.watchkitapp</key>
+		<string>SolidPing Watch App Store</string>
+		<key>io.solidping.app.watchkitapp.widgets</key>
+		<string>SolidPing Watch Widgets App Store</string>
 	</dict>
 </dict>
 </plist>

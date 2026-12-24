@@ -46,6 +46,16 @@ struct StatusWidget: Widget {
         }
         .configurationDisplayName("Status")
         .description("Checks that are down and open incidents.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies(Self.families)
     }
+
+    #if os(watchOS)
+        private static let families: [WidgetFamily] = [
+            .accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline,
+        ]
+    #else
+        private static let families: [WidgetFamily] = [
+            .systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline,
+        ]
+    #endif
 }
