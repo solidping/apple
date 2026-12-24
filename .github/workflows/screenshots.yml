@@ -1,0 +1,50 @@
+name: Screenshots
+# Takes the App Store screenshots, in the sizes Apple asks for. It uploads nothing to Apple.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/store-screenshots]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iphone, scheme: SolidPing, os: iOS, device: "iPhone.*Pro Max", test: SolidPingUITests/StoreScreenshots }
+          - { name: ipad, scheme: SolidPing, os: iOS, device: "iPad Pro 13", test: SolidPingUITests/StoreScreenshots }
+          - { name: watch, scheme: SolidPingWatch, os: watchOS, device: "Apple Watch Series.*46mm", test: SolidPingWatchUITests/WatchTests/testStatusAndIncident }
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - name: Generate the Xcode project
+        run: |
+          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          xcodegen generate
+      - name: Take the screenshots
+        env:
+          TEST_RUNNER_STORE_SCREENSHOTS: "1"
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("${{ matrix.os }}")) | .value[] | select(.name | test("${{ matrix.device }}"))] | last | .udid')
+          xcrun simctl list devices | grep "$device"
+          xcrun simctl bootstatus "$device" -b
+          if [ "${{ matrix.os }}" = iOS ]; then
+            xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          fi
+          set -o pipefail
+          xcodebuild test -project SolidPing.xcodeproj -scheme ${{ matrix.scheme }} -destination "id=$device" \
+            -only-testing:${{ matrix.test }} -resultBundlePath build/tests.xcresult -retry-tests-on-failure -test-iterations 3 \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            2>&1 | tee build.log | grep -E "error:|Test Case|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
+      - name: Export the screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store-${{ matrix.name }}
+          path: build/screenshots
+          retention-days: 14
