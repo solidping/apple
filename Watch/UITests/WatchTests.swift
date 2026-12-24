@@ -3,7 +3,7 @@ import XCTest
 /// Walks the watch app on sample data: it has no iPhone to sign in with here.
 final class WatchTests: XCTestCase {
     @MainActor
-    func testStatusAndIncident() {
+    func test1StatusAndIncident() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-sample"]
@@ -22,7 +22,7 @@ final class WatchTests: XCTestCase {
     }
 
     @MainActor
-    func testAsksToSignInOnTheIPhone() {
+    func test2AsksToSignInOnTheIPhone() {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["signed-out"].firstMatch.waitForExistence(timeout: 60))
