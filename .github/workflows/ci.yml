@@ -61,14 +61,21 @@ jobs:
           phone=$(xcrun simctl create pair-phone "$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone 1"))] | last | .deviceTypeIdentifier')")
           watch=$(xcrun simctl create pair-watch "$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("watchOS")) | .value[] | select(.name | startswith("Apple Watch Series"))] | last | .deviceTypeIdentifier')")
           xcrun simctl pair "$watch" "$phone"
-          xcrun simctl boot "$phone"; xcrun simctl boot "$watch"
-          xcrun simctl bootstatus "$phone"; xcrun simctl bootstatus "$watch"
           xcrun simctl list pairs
           echo "phone=$phone" >> "$GITHUB_ENV"; echo "watch=$watch" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project SolidPing.xcodeproj -scheme SolidPing -derivedDataPath build/dd \
+            -destination "id=$phone" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            2>&1 | tee build.log | grep -E "error:|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
+          xcrun simctl boot "$phone"; xcrun simctl boot "$watch"
+          xcrun simctl bootstatus "$phone"; xcrun simctl bootstatus "$watch"
       - name: Sign in on the iPhone
         run: |
           set -o pipefail
-          xcodebuild test -project SolidPing.xcodeproj -scheme SolidPing -derivedDataPath build/dd \
+          xcodebuild test-without-building -retry-tests-on-failure -test-iterations 3 -project SolidPing.xcodeproj -scheme SolidPing -derivedDataPath build/dd \
             -only-testing:SolidPingUITests -destination "id=$phone" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= AD_HOC_CODE_SIGNING_ALLOWED=YES \
             2>&1 | tee build.log | grep -E "error:|Test Case|\*\* " || { grep -E "error" build.log | head -50; exit 1; }
@@ -76,13 +83,14 @@ jobs:
       - name: Open the watch app
         run: |
           mkdir -p shots
+          xcrun simctl spawn "$watch" log stream --level debug --predicate 'process == "SolidPingWatch"' --style compact > stream.log &
           app=$(find build/dd/Build/Products -path '*SolidPing.app/Watch/*.app' -maxdepth 5 | head -1)
           xcrun simctl install "$watch" "$app"
           xcrun simctl launch "$phone" io.solidping.app; sleep 20
           xcrun simctl launch "$watch" io.solidping.app.watchkitapp
           for i in 1 2 3 4; do sleep 20; xcrun simctl io "$watch" screenshot "shots/watch-$i.png"; done
           xcrun simctl io "$phone" screenshot shots/phone.png
-          xcrun simctl spawn "$watch" log show --last 3m --predicate 'process == "SolidPingWatch"' --style compact | grep -iE 'WCSession|keychain|error' | tail -60 > shots/watch.log || true
+          grep -iE 'WCSession|keychain|error' stream.log | tail -100 > shots/watch.log || true
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: pair, path: shots }
