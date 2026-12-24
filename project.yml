@@ -204,6 +204,4 @@ schemes:
     build:
       targets: { SolidPingWatch: all }
     test:
-      # With a debugger, the watch simulator often times out at launch.
-      debugEnabled: false
       targets: [SolidPingWatchUITests]
