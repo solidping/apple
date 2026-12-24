@@ -151,7 +151,7 @@ targets:
     type: app-extension
     platform: watchOS
     # The same widget as on the iPhone, in the watch's own sizes.
-    sources: [iOS/Widgets]
+    sources: [{ path: iOS/Widgets, excludes: [Info.plist, "*.entitlements"] }]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: io.solidping.app.watchkitapp.widgets }
       configs:
