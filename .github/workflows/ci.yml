@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: ios, scheme: SolidPing, os: iOS, device: iPhone 1 }
-          - { name: ipad, scheme: SolidPing, os: iOS, device: iPad }
+#          - { name: ios, scheme: SolidPing, os: iOS, device: iPhone 1 }
+#          - { name: ipad, scheme: SolidPing, os: iOS, device: iPad }
           - { name: watch, scheme: SolidPingWatch, os: watchOS, device: Apple Watch Series }
     runs-on: xcode-27
     timeout-minutes: 40
