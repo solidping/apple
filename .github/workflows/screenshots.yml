@@ -2,8 +2,6 @@ name: Screenshots
 # Takes the App Store screenshots, in the sizes Apple asks for. It uploads nothing to Apple.
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/store-screenshots]
 permissions:
   contents: read
 jobs:
