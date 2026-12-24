@@ -12,6 +12,8 @@ final class WatchModel {
     private(set) var error: String?
     /// False until the iPhone answered, so that the app does not open on a sign-in message.
     private(set) var knowsAccount = false
+    /// The iPhone did not answer: it may well be signed in.
+    private(set) var phoneIsAway = false
     /// The open incident, by uid.
     var path: [String] = []
     var notice: String?
@@ -85,6 +87,7 @@ final class WatchModel {
         }
         setSession(nil)
         knowsAccount = account.isEmpty
+        phoneIsAway = false
         if !account.isEmpty { await refresh() }
     }
 
@@ -117,10 +120,12 @@ final class WatchModel {
         do {
             let session = try await phone.requestSession()
             setSession(session)
+            phoneIsAway = false
             knowsAccount = true
         } catch PhoneLink.NotReady.activating {
             // The link asks for a refresh once it is up.
         } catch {
+            phoneIsAway = true
             knowsAccount = true
         }
     }

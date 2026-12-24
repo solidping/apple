@@ -28,8 +28,14 @@ struct StatusView: View {
         if let snapshot = model.snapshot {
             status(snapshot)
         } else if model.session == nil, model.knowsAccount {
-            message("Sign in on your iPhone", "Open SolidPing there, then come back here.", symbol: "iphone")
-                .accessibilityIdentifier("signed-out")
+            Group {
+                if model.phoneIsAway {
+                    message("iPhone not reachable", "Keep it close and open SolidPing on it.", symbol: "iphone.slash")
+                } else {
+                    message("Sign in on your iPhone", "Open SolidPing there, then come back here.", symbol: "iphone")
+                }
+            }
+            .accessibilityIdentifier("signed-out")
         } else if let error = model.error {
             message("Cannot load the status", error, symbol: "wifi.exclamationmark")
         } else {
