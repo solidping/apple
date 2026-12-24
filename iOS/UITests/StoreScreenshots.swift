@@ -9,14 +9,15 @@ final class StoreScreenshots: XCTestCase {
         let app = XCUIApplication()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launch()
+        // A second try finds the app already on the demo.
         let demo = app.buttons["demo-button"]
-        XCTAssertTrue(demo.waitForExistence(timeout: 60))
-        demo.tap()
-        let prompt = springboard.alerts.firstMatch
-        XCTAssertTrue(prompt.waitForExistence(timeout: 90))
-        prompt.buttons.element(boundBy: prompt.buttons.count - 1).tap()
-
+        if demo.waitForExistence(timeout: 60) { demo.tap() }
         let web = app.webViews.firstMatch
+        XCTAssertTrue(web.buttons["Toggle Sidebar"].firstMatch.waitForExistence(timeout: 120))
+        let prompt = springboard.alerts.firstMatch
+        if prompt.waitForExistence(timeout: 30) {
+            prompt.buttons.element(boundBy: prompt.buttons.count - 1).tap()
+        }
         sleep(5)
         // Past the banner of the demo.
         scroll(web, by: 0.2)
