@@ -30,10 +30,15 @@ final class DemoTests: XCTestCase {
         if button.waitForExistence(timeout: 5) {
             button.tap()
         } else {
-            app.webViews.buttons["Toggle Sidebar"].firstMatch.tap()
-            sleep(2)
+            // The menu is already open on an iPad: the toggle would close it.
+            let entry = app.webViews.buttons["App settings"].firstMatch
+            if !entry.exists || !entry.isHittable {
+                app.webViews.buttons["Toggle Sidebar"].firstMatch.tap()
+                XCTAssertTrue(entry.waitForExistence(timeout: 10))
+                sleep(2)
+            }
             capture(app, "menu")
-            app.webViews.buttons["App settings"].firstMatch.tap()
+            entry.tap()
         }
         let organization = app.descendants(matching: .any)["organization"].firstMatch
         XCTAssertTrue(organization.waitForExistence(timeout: 10))
