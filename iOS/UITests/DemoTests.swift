@@ -30,12 +30,19 @@ final class DemoTests: XCTestCase {
         if button.waitForExistence(timeout: 5) {
             button.tap()
         } else {
-            app.webViews.buttons["Toggle Sidebar"].firstMatch.tap()
-            sleep(2)
+            // The menu is already open on an iPad: the toggle would close it.
+            let entry = app.webViews.buttons["App settings"].firstMatch
+            if !entry.exists || !entry.isHittable {
+                app.webViews.buttons["Toggle Sidebar"].firstMatch.tap()
+                XCTAssertTrue(entry.waitForExistence(timeout: 10))
+                sleep(2)
+            }
             capture(app, "menu")
-            app.webViews.buttons["App settings"].firstMatch.tap()
+            entry.tap()
         }
-        let organization = app.descendants(matching: .any)["organization"].firstMatch
+        // Only inside the native form: over the whole app, the query reads the attributes of every element of the web
+        // page behind the sheet, one by one, and took minutes on a CI runner.
+        let organization = app.collectionViews.descendants(matching: .any)["organization"].firstMatch
         XCTAssertTrue(organization.waitForExistence(timeout: 10))
         XCTAssertTrue(organization.label.contains("demo"), organization.label)
         sleep(3)
