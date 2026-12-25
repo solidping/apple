@@ -35,7 +35,9 @@ final class DemoTests: XCTestCase {
             capture(app, "menu")
             app.webViews.buttons["App settings"].firstMatch.tap()
         }
-        let organization = app.descendants(matching: .any)["organization"].firstMatch
+        // Only inside the native form: over the whole app, the query reads the attributes of every element of the web
+        // page behind the sheet, one by one, and took minutes on a CI runner.
+        let organization = app.collectionViews.descendants(matching: .any)["organization"].firstMatch
         XCTAssertTrue(organization.waitForExistence(timeout: 10))
         XCTAssertTrue(organization.label.contains("demo"), organization.label)
         sleep(3)
