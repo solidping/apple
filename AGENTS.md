@@ -16,6 +16,8 @@ iPhone, iPad and Apple Watch app for SolidPing (`../solidping`). The dashboard r
 - The watch gets its session by asking the iPhone app (`WatchSync`). Never put it in an application context: the system
   writes those to disk.
 - Only the server's own origin may load in the web view or send it messages (`Server.isSameOrigin`).
+- Every text exists in Dutch: `Localization/nl.lproj`, and the `Resources` of the package for its own texts. The English text is
+  the key. A text built as a `String` needs `String(localized:)` (`bundle: .module` in the package).
 - Put an `accessibilityIdentifier` on every control.
 - Never name a real company: use `acme`. PR titles are conventional commits.
 

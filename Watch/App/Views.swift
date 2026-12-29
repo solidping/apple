@@ -30,9 +30,9 @@ struct StatusView: View {
         } else if model.session == nil, model.knowsAccount {
             Group {
                 if model.phoneIsAway {
-                    message("iPhone not reachable", "Keep it close and open SolidPing on it.", symbol: "iphone.slash")
+                    message("iPhone not reachable", String(localized: "Keep it close and open SolidPing on it."), symbol: "iphone.slash")
                 } else {
-                    message("Sign in on your iPhone", "Open SolidPing there, then come back here.", symbol: "iphone")
+                    message("Sign in on your iPhone", String(localized: "Open SolidPing there, then come back here."), symbol: "iphone")
                 }
             }
             .accessibilityIdentifier("signed-out")

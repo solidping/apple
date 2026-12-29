@@ -110,7 +110,7 @@ final class WatchModel {
     func open(alert path: String?) {
         guard let incident = Server.incident(path) else { return }
         if let session, session.org != incident.org {
-            notice = "This incident is in another organization. Open it on your iPhone."
+            notice = String(localized: "This incident is in another organization. Open it on your iPhone.")
         } else {
             self.path = [incident.uid]
         }

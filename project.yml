@@ -1,5 +1,6 @@
 name: SolidPing
 options:
+  developmentLanguage: en
   bundleIdPrefix: io.solidping
   deploymentTarget: { iOS: "17.0", watchOS: "10.0" }
 settings:
@@ -21,7 +22,7 @@ targets:
   SolidPing:
     type: application
     platform: iOS
-    sources: [iOS/App]
+    sources: [iOS/App, Localization]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.solidping.app
@@ -37,6 +38,7 @@ targets:
       path: iOS/App/Info.plist
       properties:
         CFBundleDisplayName: SolidPing
+        CFBundleLocalizations: [en, nl]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -72,7 +74,7 @@ targets:
   SolidPingWidgets:
     type: app-extension
     platform: iOS
-    sources: [iOS/Widgets]
+    sources: [iOS/Widgets, Localization]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: io.solidping.app.widgets, TARGETED_DEVICE_FAMILY: "1,2" }
       configs:
@@ -81,6 +83,7 @@ targets:
       path: iOS/Widgets/Info.plist
       properties:
         CFBundleDisplayName: SolidPing
+        CFBundleLocalizations: [en, nl]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
@@ -103,6 +106,7 @@ targets:
       path: iOS/NotificationService/Info.plist
       properties:
         CFBundleDisplayName: SolidPing
+        CFBundleLocalizations: [en, nl]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -117,7 +121,7 @@ targets:
   SolidPingWatch:
     type: application
     platform: watchOS
-    sources: [Watch/App, iOS/App/Assets.xcassets]
+    sources: [Watch/App, iOS/App/Assets.xcassets, Localization]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.solidping.app.watchkitapp
@@ -133,6 +137,7 @@ targets:
       path: Watch/App/Info.plist
       properties:
         CFBundleDisplayName: SolidPing
+        CFBundleLocalizations: [en, nl]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
@@ -151,7 +156,7 @@ targets:
     type: app-extension
     platform: watchOS
     # The same widget as on the iPhone, in the watch's own sizes.
-    sources: [{ path: iOS/Widgets, excludes: [Info.plist, "*.entitlements"] }]
+    sources: [{ path: iOS/Widgets, excludes: [Info.plist, "*.entitlements"] }, Localization]
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: io.solidping.app.watchkitapp.widgets }
       configs:
@@ -160,6 +165,7 @@ targets:
       path: Watch/Widgets/Info.plist
       properties:
         CFBundleDisplayName: SolidPing
+        CFBundleLocalizations: [en, nl]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
