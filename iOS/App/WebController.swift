@@ -143,14 +143,14 @@ final class WebController: NSObject {
         if error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled { return }
         if error.domain == "WebKitErrorDomain", error.code == 102 { return }
         let alert = UIAlertController(
-            title: "Cannot reach \(server.host() ?? "the server")",
+            title: server.host().map { String(localized: "Cannot reach \($0)") } ?? String(localized: "Cannot reach the server"),
             message: error.localizedDescription, preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "Try again", style: .default) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: String(localized: "Try again"), style: .default) { [weak self] _ in
             guard let self else { return }
             self.load(self.webView.url ?? Server.dashboard(self.server))
         })
-        alert.addAction(UIAlertAction(title: "Close", style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Close"), style: .cancel))
         present(alert)
     }
 
@@ -202,8 +202,8 @@ extension WebController: WKNavigationDelegate, WKUIDelegate {
     ) async -> Bool {
         await withCheckedContinuation { continuation in
             let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in continuation.resume(returning: false) })
-            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in continuation.resume(returning: true) })
+            alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in continuation.resume(returning: false) })
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { _ in continuation.resume(returning: true) })
             present(alert)
         }
     }

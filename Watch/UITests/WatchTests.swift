@@ -22,6 +22,16 @@ final class WatchTests: XCTestCase {
     }
 
     @MainActor
+    func testDutch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample", "-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["status"].firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["Open incidenten"].firstMatch.waitForExistence(timeout: 10))
+        capture(app, "watch-status-nl")
+    }
+
+    @MainActor
     func testAsksToSignInOnTheIPhone() {
         let app = XCUIApplication()
         app.launch()

@@ -49,6 +49,19 @@ final class DemoTests: XCTestCase {
         capture(app, "settings")
     }
 
+    /// The app's own texts follow the language of the phone.
+    @MainActor
+    func testAppSpeaksDutch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"]
+        app.launch()
+        let own = app.buttons["self-hosted-button"]
+        // Runs before testDemo (alphabetical order), which leaves the app connected.
+        XCTAssertTrue(own.waitForExistence(timeout: 30))
+        XCTAssertEqual(own.label, "Gebruik mijn eigen server")
+        capture(app, "welcome-nl")
+    }
+
     @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

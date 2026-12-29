@@ -1,0 +1,7 @@
+"You are signed out. Open the dashboard to sign in." = "Je bent uitgelogd. Open het dashboard om in te loggen.";
+"The server answered with status %lld." = "De server antwoordde met status %lld.";
+"%lld down" = "%lld down";
+"1 incident" = "1 incident";
+"%lld incidents" = "%lld incidenten";
+"No checks" = "Geen checks";
+"All up" = "Alles OK";
