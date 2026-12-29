@@ -15,9 +15,9 @@ public struct StatusSnapshot: Codable, Equatable, Sendable {
     public var isHealthy: Bool { stats.down == 0 && incidents.isEmpty }
 
     public var headline: String {
-        if stats.down > 0 { return "\(stats.down) down" }
-        if !incidents.isEmpty { return incidents.count == 1 ? "1 incident" : "\(incidents.count) incidents" }
-        return stats.enabled == 0 ? "No checks" : "All up"
+        if stats.down > 0 { return String(localized: "\(stats.down) down", bundle: .module) }
+        if !incidents.isEmpty { return incidents.count == 1 ? String(localized: "1 incident", bundle: .module) : String(localized: "\(incidents.count) incidents", bundle: .module) }
+        return stats.enabled == 0 ? String(localized: "No checks", bundle: .module) : String(localized: "All up", bundle: .module)
     }
 
     public static func load(with client: APIClient, incidentLimit: Int = 5) async throws -> StatusSnapshot {

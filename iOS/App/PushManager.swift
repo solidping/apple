@@ -115,7 +115,7 @@ final class PushManager {
         guard let endpoint, let client = AppModel.shared.client(), let key = await routeKey(client) else { return }
         do {
             guard try await client.vapidKeyIsAvailable() else {
-                state = .failed("Push notifications are turned off on this server.")
+                state = .failed(String(localized: "Push notifications are turned off on this server."))
                 return
             }
             let route = try await client.addPushContact(

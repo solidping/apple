@@ -151,7 +151,7 @@ struct SettingsView: View {
             Form {
                 Section("Account") {
                     LabeledContent("Server", value: model.server?.host() ?? "")
-                    LabeledContent("Organization", value: model.session?.org ?? "Signed out")
+                    LabeledContent("Organization", value: model.session?.org ?? String(localized: "Signed out"))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("organization")
                 }
@@ -197,7 +197,7 @@ struct SettingsView: View {
                     Task {
                         do {
                             try await model.push.sendTest()
-                            testResult = "Sent. It should arrive in a few seconds."
+                            testResult = String(localized: "Sent. It should arrive in a few seconds.")
                         } catch {
                             testResult = error.localizedDescription
                         }

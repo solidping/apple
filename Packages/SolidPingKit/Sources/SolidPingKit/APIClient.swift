@@ -61,8 +61,8 @@ public enum APIError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .signedOut: "You are signed out. Open the dashboard to sign in."
-        case let .http(status, title): title ?? "The server answered with status \(status)."
+        case .signedOut: String(localized: "You are signed out. Open the dashboard to sign in.", bundle: .module)
+        case let .http(status, title): title ?? String(localized: "The server answered with status \(status).", bundle: .module)
         }
     }
 }

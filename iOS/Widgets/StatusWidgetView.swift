@@ -46,7 +46,7 @@ struct StatusWidgetView: View {
         case .accessoryRectangular:
             VStack(alignment: .leading) {
                 Label(snapshot.headline, systemImage: symbol(snapshot)).font(.headline)
-                Text(snapshot.incidents.first?.name ?? "\(snapshot.stats.enabled) checks").lineLimit(1)
+                Text(snapshot.incidents.first?.name ?? String(localized: "\(snapshot.stats.enabled) checks")).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         #if os(watchOS)
@@ -100,7 +100,7 @@ struct StatusWidgetView: View {
     }
 
     @ViewBuilder
-    private func message(_ text: String, symbol: String) -> some View {
+    private func message(_ text: LocalizedStringKey, symbol: String) -> some View {
         #if os(watchOS)
             if [.accessoryCircular, .accessoryCorner].contains(family ?? environmentFamily) {
                 Image(systemName: symbol).font(.title2).accessibilityLabel(text)
